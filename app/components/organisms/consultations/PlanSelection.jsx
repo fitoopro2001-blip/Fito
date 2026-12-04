@@ -1,11 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircleFilled, CheckOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import {
+  CheckCircleFilled,
+  CheckOutlined,
+  InfoCircleOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
 
 import Card from '../../atoms/Card';
 import Image from '../../atoms/Image';
-import Select from '../../atoms/Select';
 import { H2, H3, Text, Caption } from '../../atoms/Typography';
 import { useCountry } from '../../../context/CountryContext';
 import { formatPrice } from '../../../utils/formatCurrency';
@@ -26,10 +31,10 @@ export default function PlanSelection({
   onConsultantChange,
 }) {
   const { currency } = useCountry();
-  const [consultantId, setConsultantId] = useState(selectedPlan?.consultantId ?? 'umar');
+  const [consultantId, setConsultantId] = useState(selectedPlan?.consultantId ?? null);
   const consultants = [
-    { value: 'umar', label: 'Dietitian Umar' },
-    { value: 'team', label: 'FITOO Team' },
+    { value: 'umar', label: 'Dietitian Umar', icon: <UserOutlined /> },
+    { value: 'team', label: 'FITOO Team', icon: <TeamOutlined /> },
   ];
 
   return (
@@ -45,24 +50,59 @@ export default function PlanSelection({
         </Text>
       </div>
 
-      <div className="max-w-sm mx-auto mb-8">
-        <label htmlFor="consultation-consultant" className="block text-sm font-medium text-text mb-2">
-          Choose your consultant
-        </label>
-        <Select
-          id="consultation-consultant"
-          value={consultantId}
-          options={consultants}
-          onChange={(value) => {
-            setConsultantId(value);
-            onConsultantChange(value);
-          }}
-        />
+      <div className="flex justify-center mb-8">
+        <div
+          role="tablist"
+          aria-label="Choose your consultant"
+          className="flex w-full max-w-lg rounded-2xl border border-border-light bg-overlay p-1.5 shadow-sm"
+        >
+          {consultants.map((consultant) => {
+            const isActive = consultantId === consultant.value;
+            return (
+              <button
+                key={consultant.value}
+                id={`consultant-tab-${consultant.value}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls="consultation-plans-panel"
+                onClick={() => {
+                  setConsultantId(consultant.value);
+                  onConsultantChange(consultant.value);
+                }}
+                className={`flex min-w-0 flex-1 items-center justify-center gap-2.5 rounded-xl px-3 py-3.5 text-sm font-semibold transition-all sm:gap-3 sm:px-6 sm:py-4 sm:text-base ${
+                  isActive
+                    ? 'bg-primary text-text-inverse shadow-md'
+                    : 'text-text-secondary hover:bg-primary/10 hover:text-primary'
+                }`}
+              >
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg sm:h-10 sm:w-10 ${
+                    isActive ? 'bg-white/15' : 'bg-primary/10'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {consultant.icon}
+                </span>
+                <span className="whitespace-nowrap">{consultant.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div
+        id="consultation-plans-panel"
+        role="tabpanel"
+        aria-labelledby={consultantId ? `consultant-tab-${consultantId}` : undefined}
+        className="grid grid-cols-1 md:grid-cols-3 gap-6"
+      >
 
-        {plans.map((plan) => {
+        {!consultantId ? (
+          <Text muted className="col-span-full text-center">
+            Choose a consultant above to view available plans.
+          </Text>
+        ) : plans.map((plan) => {
 
           const isSelected = selectedPlan?.id === plan.id;
           const resolved = resolvePlanPrice(plan, currency, consultantId);

@@ -87,6 +87,10 @@ export default function ConsultationFlow() {
     next();
   };
 
+  const handleConsultantChange = (consultantId) => {
+    setSelectedPlan((plan) => (plan ? { ...plan, consultantId } : plan));
+  };
+
   const steps = [
     <GoalSelection
       key="goal"
@@ -101,6 +105,7 @@ export default function ConsultationFlow() {
       plans={selectedGoalConfig?.plans || []}
       selectedPlan={selectedPlan}
       onSelect={handleSelectPlan}
+      onConsultantChange={handleConsultantChange}
     />,
 
     <PersonalInfoStep

@@ -43,6 +43,7 @@ export default function useConsultationPlans() {
           discountedPrice: plan.discountedPrice,
           discountedPriceSAR: plan.discountedPriceSAR,
           discountedPriceUSD: plan.discountedPriceUSD,
+          consultantPricing: plan.consultantPricing,
           features: plan.features,
           isPaused: plan.isPaused,
         }));

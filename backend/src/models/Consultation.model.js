@@ -28,6 +28,8 @@ const consultationSchema = new mongoose.Schema(
             label: String,
             durationMonths: Number,
             durationDays: Number,
+            consultantId: String,
+            consultantName: String,
             price: Number,
             // Pre-discount price, set only when the plan had an active discount
             // at submission time — kept so admin views can show the strike-through.

@@ -184,6 +184,33 @@ export const toPublicConsultationPlan = (plan) => ({
     discountedPrice: computeDiscountedPrice(plan.price, plan.discountPercent ?? 0),
     discountedPriceSAR: computeDiscountedPrice(plan.priceSAR ?? 0, plan.discountPercentSAR ?? 0),
     discountedPriceUSD: computeDiscountedPrice(plan.priceUSD ?? 0, plan.discountPercentUSD ?? 0),
+    consultantPricing: Object.fromEntries(
+        ['umar', 'team']
+            .filter((consultantId) => plan.consultantPricing?.[consultantId])
+            .map((consultantId) => {
+                const pricing = plan.consultantPricing[consultantId];
+                return [
+                    consultantId,
+                    {
+                        price: pricing.price,
+                        priceSAR: pricing.priceSAR,
+                        priceUSD: pricing.priceUSD,
+                        discountPercent: pricing.discountPercent ?? 0,
+                        discountPercentSAR: pricing.discountPercentSAR ?? 0,
+                        discountPercentUSD: pricing.discountPercentUSD ?? 0,
+                        discountedPrice: pricing.price === undefined
+                            ? undefined
+                            : computeDiscountedPrice(pricing.price, pricing.discountPercent ?? 0),
+                        discountedPriceSAR: pricing.priceSAR === undefined
+                            ? undefined
+                            : computeDiscountedPrice(pricing.priceSAR, pricing.discountPercentSAR ?? 0),
+                        discountedPriceUSD: pricing.priceUSD === undefined
+                            ? undefined
+                            : computeDiscountedPrice(pricing.priceUSD, pricing.discountPercentUSD ?? 0),
+                    },
+                ];
+            })
+    ),
     features: plan.features ?? [],
     isPaused: plan.isPaused ?? false,
 });

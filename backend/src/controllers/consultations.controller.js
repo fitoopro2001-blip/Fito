@@ -20,12 +20,18 @@ import { getCountryFromRequest, getCurrencyForCountry } from '../utils/geo.util.
 // Each currency also carries its own discount percent, so the applicable one
 // is resolved here alongside the price rather than always reading the PKR
 // `discountPercent`.
-const resolveConsultationPrice = (planDoc, currency) => {
-    if (currency === 'SAR' && planDoc.priceSAR > 0)
-        return { price: planDoc.priceSAR, currency: 'SAR', discountPercent: planDoc.discountPercentSAR ?? 0 };
-    if (currency === 'USD' && planDoc.priceUSD > 0)
-        return { price: planDoc.priceUSD, currency: 'USD', discountPercent: planDoc.discountPercentUSD ?? 0 };
-    return { price: planDoc.price, currency: 'PKR', discountPercent: planDoc.discountPercent ?? 0 };
+const CONSULTANTS = {
+    umar: 'Dietitian Umar',
+    team: 'FITOO Team',
+};
+
+const resolveConsultationPrice = (planDoc, currency, consultantId) => {
+    const pricing = planDoc.consultantPricing?.[consultantId] ?? planDoc;
+    if (currency === 'SAR' && pricing.priceSAR > 0)
+        return { price: pricing.priceSAR, currency: 'SAR', discountPercent: pricing.discountPercentSAR ?? 0 };
+    if (currency === 'USD' && pricing.priceUSD > 0)
+        return { price: pricing.priceUSD, currency: 'USD', discountPercent: pricing.discountPercentUSD ?? 0 };
+    return { price: pricing.price, currency: 'PKR', discountPercent: pricing.discountPercent ?? 0 };
 };
 
 // Multipart bodies arrive as strings, so JSON fields need parsing. Returns
@@ -129,14 +135,21 @@ export const createConsultation = asyncHandler(async (req, res) => {
             res.status(400);
             throw new Error('Invalid plan selected');
         }
+        const consultantId = submittedPlan.consultantId ?? 'umar';
+        if (!Object.prototype.hasOwnProperty.call(CONSULTANTS, consultantId)) {
+            res.status(400);
+            throw new Error('Invalid consultant selected');
+        }
         const currency = getCurrencyForCountry(await getCountryFromRequest(req));
-        const resolved = resolveConsultationPrice(planDoc, currency);
+        const resolved = resolveConsultationPrice(planDoc, currency, consultantId);
         const discountedPrice = computeDiscountedPrice(resolved.price, resolved.discountPercent);
         plan = {
             id: planDoc._id,
             label: planDoc.label,
             durationMonths: planDoc.durationMonths,
             durationDays: planDoc.durationDays,
+            consultantId,
+            consultantName: CONSULTANTS[consultantId],
             price: discountedPrice,
             originalPrice: resolved.discountPercent > 0 ? resolved.price : undefined,
             currency: resolved.currency,

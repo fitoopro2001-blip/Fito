@@ -1,6 +1,26 @@
 import mongoose from 'mongoose';
 import { CONSULTATION_GOALS } from '../constants/consultationGoals.js';
 
+const consultantPriceSchema = new mongoose.Schema(
+    {
+        price: { type: Number, min: 0 },
+        priceSAR: { type: Number, min: 0 },
+        priceUSD: { type: Number, min: 0 },
+        discountPercent: { type: Number, min: 0, max: 100 },
+        discountPercentSAR: { type: Number, min: 0, max: 100 },
+        discountPercentUSD: { type: Number, min: 0, max: 100 },
+    },
+    { _id: false }
+);
+
+const consultantPricingSchema = new mongoose.Schema(
+    {
+        umar: { type: consultantPriceSchema, default: undefined },
+        team: { type: consultantPriceSchema, default: undefined },
+    },
+    { _id: false }
+);
+
 // A single admin-managed "program" offered under one goal — e.g. fat-loss's
 // "Basic" plan. Admins can freely create/edit/delete any number of these per
 // goal (see consultationPlans.controller.js); each goal starts out with the
@@ -32,6 +52,9 @@ const consultationPlanSchema = new mongoose.Schema(
         discountPercent: { type: Number, default: 0, min: 0, max: 100 },
         discountPercentSAR: { type: Number, default: 0, min: 0, max: 100 },
         discountPercentUSD: { type: Number, default: 0, min: 0, max: 100 },
+        // Optional per-consultant prices. Older plans without these values
+        // continue using the original plan-level prices.
+        consultantPricing: { type: consultantPricingSchema, default: undefined },
         // Short bullet points describing what's included — no images, per
         // product decision; the app already owns imagery at the goal level.
         features: [{ type: String, trim: true }],

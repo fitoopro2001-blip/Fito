@@ -64,7 +64,7 @@ export default function SuccessStep({ goal, plan, isAuthenticated }) {
           )}
           {plan && (
             <span className="inline-flex items-center gap-1.5 text-sm font-medium bg-overlay text-text-secondary rounded-full px-3 py-1.5">
-              {plan.label} Plan
+              {plan.label} Plan · {plan.consultantId === 'team' ? 'FITOO Team' : 'Dietitian Umar'}
             </span>
           )}
         </div>

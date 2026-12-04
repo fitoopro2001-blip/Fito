@@ -23,6 +23,16 @@ const CURRENCY_FIELDS = [
     { code: 'USD', prefix: 'USD', priceKey: 'priceUSD', discountKey: 'discountPercentUSD' },
 ];
 
+const CONSULTANTS = [
+    { value: 'umar', label: 'Dietitian Umar' },
+    { value: 'team', label: 'FITOO Team' },
+];
+
+const emptyConsultantPricing = () => ({
+    umar: { price: 0, priceSAR: 0, priceUSD: 0, discountPercent: 0, discountPercentSAR: 0, discountPercentUSD: 0 },
+    team: { price: 0, priceSAR: 0, priceUSD: 0, discountPercent: 0, discountPercentSAR: 0, discountPercentUSD: 0 },
+});
+
 const emptyPlan = () => ({
     key: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`,
     isNew: true,
@@ -35,15 +45,32 @@ const emptyPlan = () => ({
     discountPercent: 0,
     discountPercentSAR: 0,
     discountPercentUSD: 0,
+    consultantPricing: emptyConsultantPricing(),
+    pricingConsultant: 'umar',
     features: [''],
     isPaused: false,
 });
 
-const normalizePlan = (plan) => ({
-    ...plan,
-    durationUnit: plan.durationDays !== undefined ? 'days' : 'months',
-    durationValue: plan.durationDays ?? plan.durationMonths ?? 1,
-});
+const normalizePlan = (plan) => {
+    const legacyPricing = Object.fromEntries(
+        CURRENCY_FIELDS.flatMap(({ priceKey, discountKey }) => [
+            [priceKey, plan[priceKey] ?? 0],
+            [discountKey, plan[discountKey] ?? 0],
+        ])
+    );
+    return {
+        ...plan,
+        consultantPricing: Object.fromEntries(
+            CONSULTANTS.map(({ value }) => [
+                value,
+                { ...legacyPricing, ...plan.consultantPricing?.[value] },
+            ])
+        ),
+        pricingConsultant: 'umar',
+        durationUnit: plan.durationDays !== undefined ? 'days' : 'months',
+        durationValue: plan.durationDays ?? plan.durationMonths ?? 1,
+    };
+};
 
 // Matches computeDiscountedPrice on the backend (rounded to 2 decimals).
 const discountedPrice = (price, discountPercent) => {
@@ -98,6 +125,22 @@ export default function ConsultationPlanPricingPage() {
 
     const updatePlan = (key, patch) => {
         setPlans((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
+    };
+
+    const updateConsultantPricing = (key, consultantId, patch) => {
+        setPlans((prev) =>
+            prev.map((plan) => {
+                if (plan.key !== key) return plan;
+                return {
+                    ...plan,
+                    ...(consultantId === 'umar' ? patch : {}),
+                    consultantPricing: {
+                        ...plan.consultantPricing,
+                        [consultantId]: { ...plan.consultantPricing[consultantId], ...patch },
+                    },
+                };
+            })
+        );
     };
 
     const updateFeature = (key, index, value) => {
@@ -157,13 +200,16 @@ export default function ConsultationPlanPricingPage() {
             if (!Number.isInteger(p.durationValue) || p.durationValue < 1) {
                 return 'Duration must be a whole number of at least 1';
             }
-            if (p.price === null || p.price === undefined || p.price < 0) return 'PKR price must be a non-negative number';
-            if (p.priceSAR === null || p.priceSAR === undefined || p.priceSAR < 0) return 'SAR price must be a non-negative number';
-            if (p.priceUSD === null || p.priceUSD === undefined || p.priceUSD < 0) return 'USD price must be a non-negative number';
-            for (const { code, discountKey } of CURRENCY_FIELDS) {
-                const pct = p[discountKey];
-                if (pct === null || pct === undefined || pct < 0 || pct > 100)
-                    return `${code} discount must be between 0 and 100`;
+            for (const { value: consultantId, label } of CONSULTANTS) {
+                const pricing = p.consultantPricing[consultantId];
+                for (const { code, priceKey, discountKey } of CURRENCY_FIELDS) {
+                    const price = pricing[priceKey];
+                    if (price === null || price === undefined || price < 0)
+                        return `${label} ${code} price must be a non-negative number`;
+                    const pct = pricing[discountKey];
+                    if (pct === null || pct === undefined || pct < 0 || pct > 100)
+                        return `${label} ${code} discount must be between 0 and 100`;
+                }
             }
         }
         return null;
@@ -193,6 +239,7 @@ export default function ConsultationPlanPricingPage() {
                         discountPercent: p.discountPercent ?? 0,
                         discountPercentSAR: p.discountPercentSAR ?? 0,
                         discountPercentUSD: p.discountPercentUSD ?? 0,
+                        consultantPricing: p.consultantPricing,
                         features: p.features,
                         isPaused: p.isPaused ?? false,
                     };
@@ -293,12 +340,22 @@ export default function ConsultationPlanPricingPage() {
                                 </div>
 
                                 <div className="text-xs text-gray-500 mb-2">
-                                    Pricing &amp; discounts — entered manually per currency, no automatic conversion
+                                    Consultant-specific pricing &amp; discounts — entered manually per currency
+                                </div>
+                                <div className="mb-3">
+                                    <div className="text-xs text-gray-500 mb-1">Pricing for consultant</div>
+                                    <Select
+                                        value={plan.pricingConsultant}
+                                        onChange={(pricingConsultant) => updatePlan(plan.key, { pricingConsultant })}
+                                        options={CONSULTANTS}
+                                        className="w-full sm:w-1/2"
+                                    />
                                 </div>
                                 <div className="grid grid-cols-3 gap-3 mb-4">
                                     {CURRENCY_FIELDS.map(({ code, prefix, priceKey, discountKey }) => {
-                                        const price = plan[priceKey] ?? 0;
-                                        const pct = plan[discountKey] ?? 0;
+                                        const pricing = plan.consultantPricing[plan.pricingConsultant];
+                                        const price = pricing[priceKey] ?? 0;
+                                        const pct = pricing[discountKey] ?? 0;
                                         const final = discountedPrice(price, pct);
                                         return (
                                             <div key={code} className="rounded-lg border border-gray-100 bg-gray-50 p-2">
@@ -307,7 +364,7 @@ export default function ConsultationPlanPricingPage() {
                                                 <InputNumber
                                                     min={0}
                                                     value={price}
-                                                    onChange={(v) => updatePlan(plan.key, { [priceKey]: v ?? 0 })}
+                                                    onChange={(v) => updateConsultantPricing(plan.key, plan.pricingConsultant, { [priceKey]: v ?? 0 })}
                                                     className="w-full"
                                                 />
                                                 <div className="text-xs text-gray-500 mt-2 mb-1">Discount (%)</div>
@@ -315,7 +372,7 @@ export default function ConsultationPlanPricingPage() {
                                                     min={0}
                                                     max={100}
                                                     value={pct}
-                                                    onChange={(v) => updatePlan(plan.key, { [discountKey]: v ?? 0 })}
+                                                    onChange={(v) => updateConsultantPricing(plan.key, plan.pricingConsultant, { [discountKey]: v ?? 0 })}
                                                     className="w-full"
                                                 />
                                                 <div className="text-xs text-gray-500 mt-2">

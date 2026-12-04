@@ -80,17 +80,23 @@ export default function useConsultation(initialGoal = null) {
     try {
       setIsSubmitting(true);
 
+      const selectedConsultantPricing = selectedPlan
+        ? selectedPlan.consultantPricing?.[selectedPlan.consultantId ?? 'umar'] ?? selectedPlan
+        : null;
       const plan = selectedPlan
         ? {
             id: selectedPlan.id,
             label: selectedPlan.label,
             durationDays: selectedPlan.durationDays,
             durationMonths: selectedPlan.durationMonths,
+            consultantId: selectedPlan.consultantId ?? 'umar',
             // The real API re-derives this from the admin-managed plan price
             // and ignores what's sent here; testing mode (no backend) has
             // nothing else to fall back on, so send the actual charged amount.
-            price: selectedPlan.discountedPrice ?? selectedPlan.price,
-            originalPrice: selectedPlan.discountPercent > 0 ? selectedPlan.price : undefined,
+            price: selectedConsultantPricing.discountedPrice ?? selectedConsultantPricing.price,
+            originalPrice: selectedConsultantPricing.discountPercent > 0
+              ? selectedConsultantPricing.price
+              : undefined,
           }
         : null;
       const personalInfo = {

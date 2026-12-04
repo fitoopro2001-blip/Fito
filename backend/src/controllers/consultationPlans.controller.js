@@ -30,6 +30,36 @@ const isValidOptionalPrice = (value) => value === undefined || (typeof value ===
 const isValidOptionalDiscount = (value) =>
     value === undefined || (typeof value === 'number' && value >= 0 && value <= 100);
 
+const CONSULTANT_IDS = ['umar', 'team'];
+const CONSULTANT_PRICE_FIELDS = [
+    'price',
+    'priceSAR',
+    'priceUSD',
+    'discountPercent',
+    'discountPercentSAR',
+    'discountPercentUSD',
+];
+
+const validateConsultantPricing = (consultantPricing) => {
+    if (consultantPricing === undefined) return true;
+    if (!consultantPricing || typeof consultantPricing !== 'object' || Array.isArray(consultantPricing)) return false;
+    if (Object.keys(consultantPricing).some((id) => !CONSULTANT_IDS.includes(id))) return false;
+
+    return Object.values(consultantPricing).every((pricing) =>
+        pricing &&
+        typeof pricing === 'object' &&
+        !Array.isArray(pricing) &&
+        Object.keys(pricing).every((field) => CONSULTANT_PRICE_FIELDS.includes(field)) &&
+        CONSULTANT_PRICE_FIELDS.every((field) => {
+            const value = pricing[field];
+            if (value === undefined) return true;
+            return field.startsWith('discountPercent')
+                ? isValidOptionalDiscount(value)
+                : isValidOptionalPrice(value);
+        })
+    );
+};
+
 // GET /api/consultation-plans and GET /api/admin/consultation-plans — same
 // shape for both; the admin route additionally requires protectAdmin (see
 // route). Optional ?goal= scopes to one goal (used by the admin pricing page).
@@ -54,7 +84,7 @@ export const listConsultationPlans = asyncHandler(async (req, res) => {
 
 // POST /api/admin/consultation-plans — creates a new program under a goal.
 export const createConsultationPlan = asyncHandler(async (req, res) => {
-    const { goal, label, durationMonths, durationDays, price, priceSAR, priceUSD, discountPercent, discountPercentSAR, discountPercentUSD, features, isPaused } = req.body;
+    const { goal, label, durationMonths, durationDays, price, priceSAR, priceUSD, discountPercent, discountPercentSAR, discountPercentUSD, consultantPricing, features, isPaused } = req.body;
 
     if (!CONSULTATION_GOALS.includes(goal)) {
         res.status(400);
@@ -89,6 +119,10 @@ export const createConsultationPlan = asyncHandler(async (req, res) => {
         res.status(400);
         throw new Error('Discount percent must be between 0 and 100');
     }
+    if (!validateConsultantPricing(consultantPricing)) {
+        res.status(400);
+        throw new Error('Consultant pricing contains an invalid price or discount');
+    }
 
     const plan = await ConsultationPlan.create({
         goal,
@@ -100,6 +134,7 @@ export const createConsultationPlan = asyncHandler(async (req, res) => {
         discountPercent: discountPercent ?? 0,
         discountPercentSAR: discountPercentSAR ?? 0,
         discountPercentUSD: discountPercentUSD ?? 0,
+        ...(consultantPricing !== undefined ? { consultantPricing } : {}),
         features: cleanFeatures(features),
         isPaused: isPaused ?? false,
     });
@@ -109,7 +144,7 @@ export const createConsultationPlan = asyncHandler(async (req, res) => {
 
 // PATCH /api/admin/consultation-plans/:id
 export const updateConsultationPlan = asyncHandler(async (req, res) => {
-    const { label, durationMonths, durationDays, price, priceSAR, priceUSD, discountPercent, discountPercentSAR, discountPercentUSD, features, isPaused } = req.body;
+    const { label, durationMonths, durationDays, price, priceSAR, priceUSD, discountPercent, discountPercentSAR, discountPercentUSD, consultantPricing, features, isPaused } = req.body;
 
     const plan = await ConsultationPlan.findById(req.params.id);
     if (!plan) {
@@ -177,6 +212,13 @@ export const updateConsultationPlan = asyncHandler(async (req, res) => {
     }
     if (features !== undefined) plan.features = cleanFeatures(features);
     if (isPaused !== undefined) plan.isPaused = Boolean(isPaused);
+    if (consultantPricing !== undefined) {
+        if (!validateConsultantPricing(consultantPricing)) {
+            res.status(400);
+            throw new Error('Consultant pricing contains an invalid price or discount');
+        }
+        plan.consultantPricing = consultantPricing;
+    }
 
     await plan.save();
     res.json({ plan: toPublicConsultationPlan(plan) });

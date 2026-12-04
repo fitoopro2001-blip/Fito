@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { CheckCircleFilled, CheckOutlined, InfoCircleOutlined } from '@ant-design/icons';
 
 import Card from '../../atoms/Card';
 import Image from '../../atoms/Image';
+import Select from '../../atoms/Select';
 import { H2, H3, Text, Caption } from '../../atoms/Typography';
 import { useCountry } from '../../../context/CountryContext';
 import { formatPrice } from '../../../utils/formatCurrency';
@@ -21,8 +23,14 @@ export default function PlanSelection({
   plans,
   selectedPlan,
   onSelect,
+  onConsultantChange,
 }) {
   const { currency } = useCountry();
+  const [consultantId, setConsultantId] = useState(selectedPlan?.consultantId ?? 'umar');
+  const consultants = [
+    { value: 'umar', label: 'Dietitian Umar' },
+    { value: 'team', label: 'FITOO Team' },
+  ];
 
   return (
     <div>
@@ -37,12 +45,27 @@ export default function PlanSelection({
         </Text>
       </div>
 
+      <div className="max-w-sm mx-auto mb-8">
+        <label htmlFor="consultation-consultant" className="block text-sm font-medium text-text mb-2">
+          Choose your consultant
+        </label>
+        <Select
+          id="consultation-consultant"
+          value={consultantId}
+          options={consultants}
+          onChange={(value) => {
+            setConsultantId(value);
+            onConsultantChange(value);
+          }}
+        />
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
         {plans.map((plan) => {
 
           const isSelected = selectedPlan?.id === plan.id;
-          const resolved = resolvePlanPrice(plan, currency);
+          const resolved = resolvePlanPrice(plan, currency, consultantId);
           const hasDiscount = resolved.discountPercent > 0;
           const chargedPrice = resolved.discountedPrice;
           const isPaused = Boolean(plan.isPaused);
@@ -53,7 +76,7 @@ export default function PlanSelection({
               key={plan.id}
               hoverable={!isPaused}
               padding={0}
-              onClick={() => !isPaused && onSelect(plan)}
+              onClick={() => !isPaused && onSelect({ ...plan, consultantId })}
               className={`
                 relative
                 overflow-hidden

@@ -78,7 +78,7 @@ export default function PaymentStep({
 }) {
   const { currency } = useCountry();
   const uploads = formData.uploads || {};
-  const resolved = selectedPlan ? resolvePlanPrice(selectedPlan, currency) : null;
+  const resolved = selectedPlan ? resolvePlanPrice(selectedPlan, currency, selectedPlan.consultantId) : null;
   const hasDiscount = (resolved?.discountPercent ?? 0) > 0;
   const chargedPrice = resolved?.discountedPrice ?? null;
   const durationValue = selectedPlan?.durationValue ?? selectedPlan?.durationDays ?? selectedPlan?.durationMonths;
@@ -116,7 +116,9 @@ export default function PaymentStep({
       <Card className="bg-gradient-to-br from-primary/10 to-transparent border border-primary/20">
 
         <Text muted className="block mb-1">
-          {selectedPlan ? `${selectedPlan.label} Plan` : "Consultation Fee"}
+          {selectedPlan
+            ? `${selectedPlan.label} Plan · ${selectedPlan.consultantId === 'team' ? 'FITOO Team' : 'Dietitian Umar'}`
+            : "Consultation Fee"}
         </Text>
 
         <div>

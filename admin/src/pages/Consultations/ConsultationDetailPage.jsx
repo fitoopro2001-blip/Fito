@@ -170,6 +170,12 @@ function ConsultationDetailPageInner({ id }) {
                                 <Text className="!text-gray-400 text-xs block mb-1">Plan</Text>
                                 <Text>{consultation.plan.label}</Text>
                             </Col>
+                            {consultation.plan.consultantName && (
+                                <Col xs={12} sm={8}>
+                                    <Text className="!text-gray-400 text-xs block mb-1">Consultant</Text>
+                                    <Text>{consultation.plan.consultantName}</Text>
+                                </Col>
+                            )}
                             <Col xs={12} sm={8}>
                                 <Text className="!text-gray-400 text-xs block mb-1">Duration</Text>
                                 <Text>

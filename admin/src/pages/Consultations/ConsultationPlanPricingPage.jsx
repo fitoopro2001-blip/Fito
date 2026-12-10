@@ -239,7 +239,20 @@ export default function ConsultationPlanPricingPage() {
                         discountPercent: p.discountPercent ?? 0,
                         discountPercentSAR: p.discountPercentSAR ?? 0,
                         discountPercentUSD: p.discountPercentUSD ?? 0,
-                        consultantPricing: p.consultantPricing,
+                        // Send only the editable fields — the server response also
+                        // carries read-only discountedPrice* values, which the
+                        // backend rejects as unknown keys.
+                        consultantPricing: Object.fromEntries(
+                            CONSULTANTS.map(({ value }) => [
+                                value,
+                                Object.fromEntries(
+                                    CURRENCY_FIELDS.flatMap(({ priceKey, discountKey }) => [
+                                        [priceKey, p.consultantPricing[value]?.[priceKey] ?? 0],
+                                        [discountKey, p.consultantPricing[value]?.[discountKey] ?? 0],
+                                    ])
+                                ),
+                            ])
+                        ),
                         features: p.features,
                         isPaused: p.isPaused ?? false,
                     };

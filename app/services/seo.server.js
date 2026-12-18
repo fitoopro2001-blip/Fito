@@ -22,12 +22,12 @@ const getJson = async (path) => {
 
 export const getProductForSeo = async (idOrSlug) => {
     if (!idOrSlug) return null;
-    const data = await getJson(`/products/${encodeURIComponent(idOrSlug)}`);
+    const data = await getJson(`/products/seo/${encodeURIComponent(idOrSlug)}`);
     return data?.product ?? null;
 };
 
 export const getProductsForSeo = async () => {
-    const data = await getJson('/products');
+    const data = await getJson('/products/seo');
     return data?.products ?? [];
 };
 

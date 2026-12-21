@@ -143,7 +143,9 @@ export const buildProductMetadata = (product) => {
         title: seo.metaTitle || `${product.name} | ${SITE_NAME}`,
         description: seo.metaDescription || stripHtml(product.description),
         path: `/product/${product.slug || product.id}`,
-        images: product.images?.length ? product.images : [product.image],
+        // Only the primary image: later gallery entries are often nutrition
+        // labels, and WhatsApp may pick any og:image when several are present.
+        images: [product.images?.[0] || product.image],
         imageAlt: seo.imageAlt || product.name,
         keywords: seo.keywords ?? [],
         type: 'website',

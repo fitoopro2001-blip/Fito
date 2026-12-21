@@ -20,7 +20,9 @@ const clamp = (value, limit) => {
 
 // Link previews (WhatsApp especially) only show the large image card when the
 // og:image is a JPG/PNG under ~300KB. Uploads are multi-MB WebP, so for
-// Cloudinary images we ask for a padded 1200x1200 JPG instead.
+// Cloudinary images we ask for a padded 1200x1200 JPG instead. The backend
+// pre-builds this exact transform on upload (OG_TRANSFORM in
+// backend/src/middleware/upload.middleware.js): keep the two strings identical.
 const OG_SIZE = 1200;
 const CLOUDINARY_OG_TRANSFORM = `c_pad,w_${OG_SIZE},h_${OG_SIZE},b_white,f_jpg,q_80`;
 

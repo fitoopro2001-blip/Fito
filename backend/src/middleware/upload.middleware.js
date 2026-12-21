@@ -8,6 +8,9 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+// Link-preview image transform; keep in sync with app/lib/seo.js.
+export const OG_TRANSFORM = 'c_pad,w_1200,h_1200,b_white,f_jpg,q_80';
+
 const storage = new CloudinaryStorage({
     cloudinary,
     params: (req, file) => {
@@ -17,10 +20,17 @@ const storage = new CloudinaryStorage({
         // report download. 'raw' serves the bytes as-is and isn't subject
         // to that restriction, so route PDFs there explicitly.
         const isPdf = file.mimetype === 'application/pdf';
+        if (isPdf) return { folder: 'fito', resource_type: 'raw' };
         return {
             folder: 'fito',
-            resource_type: isPdf ? 'raw' : 'image',
-            allowed_formats: isPdf ? undefined : ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'],
+            resource_type: 'image',
+            allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'],
+            // Pre-build the link-preview JPG at upload time. Generated on first
+            // request it takes ~2s, and WhatsApp's crawler gives up before then,
+            // so previews randomly showed no image. Must match the transform
+            // string in app/lib/seo.js exactly (OG_TRANSFORM).
+            eager: [{ raw_transformation: OG_TRANSFORM, format: 'jpg' }],
+            eager_async: true,
         };
     },
 });

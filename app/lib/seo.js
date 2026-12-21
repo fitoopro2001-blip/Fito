@@ -18,6 +18,27 @@ const clamp = (value, limit) => {
     return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;
 };
 
+// Link previews (WhatsApp especially) only show the large image card when the
+// og:image is a JPG/PNG under ~300KB. Uploads are multi-MB WebP, so for
+// Cloudinary images we ask for a padded 1200x1200 JPG instead.
+const OG_SIZE = 1200;
+const CLOUDINARY_OG_TRANSFORM = `c_pad,w_${OG_SIZE},h_${OG_SIZE},b_white,f_jpg,q_80`;
+
+const toOgImage = (src) => {
+    const url = imageUrl(src);
+    if (typeof url !== 'string' || !/res\.cloudinary\.com\/.+\/image\/upload\//.test(url)) {
+        return { url };
+    }
+    return {
+        url: url
+            .replace('/image/upload/', `/image/upload/${CLOUDINARY_OG_TRANSFORM}/`)
+            .replace(/\.(webp|avif|png|jpe?g|gif)$/i, '.jpg'),
+        width: OG_SIZE,
+        height: OG_SIZE,
+        type: 'image/jpeg',
+    };
+};
+
 export const buildMetadata = ({
     title,
     description,
@@ -38,7 +59,7 @@ export const buildMetadata = ({
     const ogImages = (images.length ? images : [DEFAULT_OG_IMAGE])
         .filter(Boolean)
         .slice(0, 4)
-        .map((src) => ({ url: imageUrl(src), alt: imageAlt || resolvedTitle }));
+        .map((src) => ({ ...toOgImage(src), alt: imageAlt || resolvedTitle }));
 
     return {
         metadataBase: new URL(SITE_URL),
